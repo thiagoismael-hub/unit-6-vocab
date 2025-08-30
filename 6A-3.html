@@ -1,0 +1,519 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Biology Drag & Drop Exercise</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+        }
+
+        .header p {
+            font-size: 1.2rem;
+            opacity: 0.9;
+        }
+
+        .content {
+            padding: 40px;
+        }
+
+        .word-bank {
+            background: linear-gradient(135deg, #a8edea 0%, #fed6e3 100%);
+            border-radius: 15px;
+            padding: 25px;
+            margin-bottom: 30px;
+            border: 3px dashed #4facfe;
+        }
+
+        .word-bank h3 {
+            color: #2c3e50;
+            margin-bottom: 20px;
+            text-align: center;
+            font-size: 1.4rem;
+        }
+
+        .word-pairs {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+        }
+
+        .word-pair {
+            background: white;
+            border: 2px solid #4facfe;
+            border-radius: 12px;
+            padding: 15px;
+            text-align: center;
+            cursor: grab;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+            user-select: none;
+        }
+
+        .word-pair:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 8px 16px rgba(0,0,0,0.2);
+            border-color: #00f2fe;
+        }
+
+        .word-pair.dragging {
+            opacity: 0.5;
+            transform: rotate(5deg);
+            cursor: grabbing;
+        }
+
+        .word-pair.used {
+            opacity: 0.3;
+            pointer-events: none;
+            background: #f8f9fa;
+        }
+
+        .exercises {
+            display: grid;
+            gap: 25px;
+        }
+
+        .exercise {
+            background: #f8f9fa;
+            border-radius: 15px;
+            padding: 25px;
+            border-left: 5px solid #4facfe;
+        }
+
+        .exercise-number {
+            background: #4facfe;
+            color: white;
+            width: 35px;
+            height: 35px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            margin-bottom: 15px;
+        }
+
+        .sentence {
+            font-size: 1.1rem;
+            line-height: 1.6;
+            color: #2c3e50;
+        }
+
+        .drop-zone {
+            display: inline-block;
+            min-width: 120px;
+            min-height: 35px;
+            border: 2px dashed #bdc3c7;
+            border-radius: 8px;
+            margin: 0 5px;
+            padding: 5px 10px;
+            background: white;
+            vertical-align: middle;
+            transition: all 0.3s ease;
+            position: relative;
+        }
+
+        .drop-zone.drag-over {
+            border-color: #4facfe;
+            background: #e3f2fd;
+            transform: scale(1.05);
+        }
+
+        .drop-zone.filled {
+            background: #4facfe;
+            color: white;
+            border-color: #4facfe;
+            font-weight: bold;
+        }
+
+        .drop-zone.correct {
+            background: #27ae60;
+            border-color: #27ae60;
+            animation: correctPulse 0.6s ease;
+        }
+
+        .drop-zone.incorrect {
+            background: #e74c3c;
+            border-color: #e74c3c;
+            animation: incorrectShake 0.6s ease;
+        }
+
+        @keyframes correctPulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.1); }
+        }
+
+        @keyframes incorrectShake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-5px); }
+            75% { transform: translateX(5px); }
+        }
+
+        .controls {
+            text-align: center;
+            margin-top: 30px;
+            display: flex;
+            gap: 15px;
+            justify-content: center;
+        }
+
+        .btn {
+            background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);
+            color: white;
+            border: none;
+            padding: 12px 25px;
+            border-radius: 25px;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-weight: bold;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 16px rgba(79, 172, 254, 0.3);
+        }
+
+        .btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .score {
+            text-align: center;
+            margin-top: 20px;
+            font-size: 1.2rem;
+            font-weight: bold;
+            color: #2c3e50;
+        }
+
+        .feedback {
+            text-align: center;
+            margin-top: 15px;
+            padding: 15px;
+            border-radius: 10px;
+            font-weight: bold;
+            display: none;
+        }
+
+        .feedback.success {
+            background: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+
+        .feedback.partial {
+            background: #fff3cd;
+            color: #856404;
+            border: 1px solid #ffeaa7;
+        }
+
+        @media (max-width: 768px) {
+            .header h1 {
+                font-size: 2rem;
+            }
+            
+            .content {
+                padding: 20px;
+            }
+            
+            .word-pairs {
+                grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            }
+            
+            .controls {
+                flex-direction: column;
+                align-items: center;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🧬 Lesson 6A - #3</h1>
+            <p>Complete the sentences with the correct word pairs!</p>
+        </div>
+        
+        <div class="content">
+            <div class="word-bank">
+                <h3>📚 Word Bank - Drag these pairs to complete the sentences:</h3>
+                <div class="word-pairs" id="wordBank">
+                    <div class="word-pair" draggable="true" data-pair="skeleton,cell">
+                        <strong>skeleton + cell</strong> 🦴🔬
+                    </div>
+                    <div class="word-pair" draggable="true" data-pair="breathe,lung">
+                        <strong>breathe + lung</strong> 🫁💨
+                    </div>
+                    <div class="word-pair" draggable="true" data-pair="bone,bacteria">
+                        <strong>bone + bacteria</strong> 🦴🦠
+                    </div>
+                    <div class="word-pair" draggable="true" data-pair="blood,oxygen">
+                        <strong>blood + oxygen</strong> 🩸💨
+                    </div>
+                    <div class="word-pair" draggable="true" data-pair="beat,skin">
+                        <strong>beat + skin</strong> 💓👤
+                    </div>
+                    <div class="word-pair" draggable="true" data-pair="muscles,tongue">
+                        <strong>muscles + tongue</strong> 💪👅
+                    </div>
+                </div>
+            </div>
+
+            <div class="exercises">
+                <div class="exercise">
+                    <div class="exercise-number">1</div>
+                    <div class="sentence">
+                        I enjoyed the Biology exam. We had to label the bones on the human 
+                        <span class="drop-zone" data-answer="skeleton"></span> and draw a red blood 
+                        <span class="drop-zone" data-answer="cell"></span>.
+                    </div>
+                </div>
+
+                <div class="exercise">
+                    <div class="exercise-number">2</div>
+                    <div class="sentence">
+                        She has a cough and she's finding it hard to 
+                        <span class="drop-zone" data-answer="breathe"></span>. She may have a 
+                        <span class="drop-zone" data-answer="lung"></span> infection.
+                    </div>
+                </div>
+
+                <div class="exercise">
+                    <div class="exercise-number">3</div>
+                    <div class="sentence">
+                        The doctor says I've broken the 
+                        <span class="drop-zone" data-answer="bone"></span>, but she's more worried that 
+                        <span class="drop-zone" data-answer="bacteria"></span> have gotten into the cut.
+                    </div>
+                </div>
+
+                <div class="exercise">
+                    <div class="exercise-number">4</div>
+                    <div class="sentence">
+                        It isn't true that the 
+                        <span class="drop-zone" data-answer="blood"></span> vessels under your skin look blue because they don't contain much 
+                        <span class="drop-zone" data-answer="oxygen"></span>.
+                    </div>
+                </div>
+
+                <div class="exercise">
+                    <div class="exercise-number">5</div>
+                    <div class="sentence">
+                        I know there are several places where you can feel your heart 
+                        <span class="drop-zone" data-answer="beat"></span> under your 
+                        <span class="drop-zone" data-answer="skin"></span>, but I can never find them!
+                    </div>
+                </div>
+
+                <div class="exercise">
+                    <div class="exercise-number">6</div>
+                    <div class="sentence">
+                        There are eight 
+                        <span class="drop-zone" data-answer="muscles"></span> in the 
+                        <span class="drop-zone" data-answer="tongue"></span>. They work together so we can speak and eat.
+                    </div>
+                </div>
+            </div>
+
+            <div class="controls">
+                <button class="btn" onclick="checkAnswers()">✅ Check Answers</button>
+                <button class="btn" onclick="resetExercise()">🔄 Reset</button>
+            </div>
+
+            <div class="score" id="score"></div>
+            <div class="feedback" id="feedback"></div>
+        </div>
+    </div>
+
+    <script>
+        let draggedElement = null;
+        let usedPairs = new Set();
+
+        // Add drag and drop event listeners
+        document.addEventListener('DOMContentLoaded', function() {
+            const wordPairs = document.querySelectorAll('.word-pair');
+            const dropZones = document.querySelectorAll('.drop-zone');
+
+            wordPairs.forEach(pair => {
+                pair.addEventListener('dragstart', handleDragStart);
+                pair.addEventListener('dragend', handleDragEnd);
+            });
+
+            dropZones.forEach(zone => {
+                zone.addEventListener('dragover', handleDragOver);
+                zone.addEventListener('dragenter', handleDragEnter);
+                zone.addEventListener('dragleave', handleDragLeave);
+                zone.addEventListener('drop', handleDrop);
+            });
+        });
+
+        function handleDragStart(e) {
+            draggedElement = this;
+            this.classList.add('dragging');
+            e.dataTransfer.effectAllowed = 'move';
+        }
+
+        function handleDragEnd(e) {
+            this.classList.remove('dragging');
+        }
+
+        function handleDragOver(e) {
+            if (e.preventDefault) {
+                e.preventDefault();
+            }
+            e.dataTransfer.dropEffect = 'move';
+            return false;
+        }
+
+        function handleDragEnter(e) {
+            this.classList.add('drag-over');
+        }
+
+        function handleDragLeave(e) {
+            this.classList.remove('drag-over');
+        }
+
+        function handleDrop(e) {
+            if (e.stopPropagation) {
+                e.stopPropagation();
+            }
+
+            this.classList.remove('drag-over');
+
+            if (draggedElement && !this.classList.contains('filled')) {
+                const pairData = draggedElement.getAttribute('data-pair');
+                const words = pairData.split(',');
+                const expectedAnswer = this.getAttribute('data-answer');
+
+                if (words.includes(expectedAnswer)) {
+                    // Find the other word in the pair
+                    const otherWord = words.find(word => word !== expectedAnswer);
+                    
+                    // Check if we can place both words
+                    const allDropZones = document.querySelectorAll('.drop-zone');
+                    let otherZone = null;
+                    
+                    for (let zone of allDropZones) {
+                        if (zone.getAttribute('data-answer') === otherWord && !zone.classList.contains('filled')) {
+                            otherZone = zone;
+                            break;
+                        }
+                    }
+
+                    if (otherZone) {
+                        // Place both words
+                        this.textContent = expectedAnswer;
+                        this.classList.add('filled');
+                        
+                        otherZone.textContent = otherWord;
+                        otherZone.classList.add('filled');
+
+                        // Mark the pair as used
+                        draggedElement.classList.add('used');
+                        usedPairs.add(pairData);
+                    }
+                }
+            }
+
+            return false;
+        }
+
+        function checkAnswers() {
+            const dropZones = document.querySelectorAll('.drop-zone');
+            let correct = 0;
+            let total = dropZones.length;
+
+            dropZones.forEach(zone => {
+                zone.classList.remove('correct', 'incorrect');
+                
+                if (zone.classList.contains('filled')) {
+                    const userAnswer = zone.textContent.trim();
+                    const correctAnswer = zone.getAttribute('data-answer');
+                    
+                    if (userAnswer === correctAnswer) {
+                        zone.classList.add('correct');
+                        correct++;
+                    } else {
+                        zone.classList.add('incorrect');
+                    }
+                }
+            });
+
+            // Update score
+            const scoreElement = document.getElementById('score');
+            const percentage = Math.round((correct / total) * 100);
+            scoreElement.textContent = `Score: ${correct}/${total} (${percentage}%)`;
+
+            // Show feedback
+            const feedbackElement = document.getElementById('feedback');
+            feedbackElement.style.display = 'block';
+            
+            if (correct === total) {
+                feedbackElement.className = 'feedback success';
+                feedbackElement.textContent = '🎉 Excellent! All answers are correct!';
+            } else if (correct >= total * 0.7) {
+                feedbackElement.className = 'feedback partial';
+                feedbackElement.textContent = '👍 Good job! Check the incorrect answers and try again.';
+            } else {
+                feedbackElement.className = 'feedback partial';
+                feedbackElement.textContent = '📚 Keep studying! Review the word pairs and try again.';
+            }
+        }
+
+        function resetExercise() {
+            // Clear all drop zones
+            const dropZones = document.querySelectorAll('.drop-zone');
+            dropZones.forEach(zone => {
+                zone.textContent = '';
+                zone.className = 'drop-zone';
+            });
+
+            // Reset word pairs
+            const wordPairs = document.querySelectorAll('.word-pair');
+            wordPairs.forEach(pair => {
+                pair.classList.remove('used');
+            });
+
+            // Clear score and feedback
+            document.getElementById('score').textContent = '';
+            document.getElementById('feedback').style.display = 'none';
+            
+            // Reset used pairs
+            usedPairs.clear();
+        }
+    </script>
+<script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'97745f5a91986d4e',t:'MTc1NjU1Nzc5Mi4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
